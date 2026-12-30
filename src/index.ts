@@ -2,7 +2,6 @@ import express from 'express';
 import { config } from './config';
 import { logger } from './logger';
 import { notes } from './notes';
-import { setupSchema } from './schema';
 import { uploads } from './uploads';
 
 const app = express();
@@ -30,6 +29,4 @@ app.get('/health', (_req, res) => {
 app.use('/notes', notes);
 app.use('/uploads', uploads);
 
-setupSchema().then(() => {
-  app.listen(config.port, () => console.log(`API listening on port ${config.port}`));
-});
+app.listen(config.port, () => console.log(`API listening on port ${config.port}`));

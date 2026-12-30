@@ -1,40 +1,24 @@
 import express, { Router } from 'express';
-import { randomUUID } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import path from 'node:path';
-
-// Uploaded files are saved in the uploads folder, next to the API's code.
-const uploadDir = path.join(process.cwd(), 'uploads');
-const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+import { pool } from './db';
 
 export const uploads = Router();
 
 uploads.post('/', express.raw({ type: '*/*', limit: '5mb' }), async (req, res) => {
-  await mkdir(uploadDir, { recursive: true });
-  const id = randomUUID();
-  await writeFile(path.join(uploadDir, id), req.body);
-  await writeFile(
-    path.join(uploadDir, `${id}.type`),
-    req.get('content-type') ?? 'application/octet-stream',
+  const { rows } = await pool.query(
+    'INSERT INTO uploads (content_type, data) VALUES ($1, $2) RETURNING id',
+    [req.get('content-type') ?? 'application/octet-stream', req.body],
   );
-  res.status(201).json({ id });
+  res.status(201).json({ id: rows[0].id });
 });
 
 uploads.get('/:id', async (req, res) => {
-  const { id } = req.params;
-  if (!uuidPattern.test(id)) {
+  const { rows } = await pool.query(
+    'SELECT content_type, data FROM uploads WHERE id = $1',
+    [req.params.id],
+  );
+  if (rows.length === 0) {
     res.sendStatus(404);
     return;
   }
-  try {
-    const data = await readFile(path.join(uploadDir, id));
-    const type = await readFile(path.join(uploadDir, `${id}.type`), 'utf8');
-    res.type(type).send(data);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-      res.sendStatus(404);
-      return;
-    }
-    throw error;
-  }
+  res.type(rows[0].content_type).send(rows[0].data);
 });
