@@ -4,3 +4,4 @@ uploads
 .env
 secrets
 *.log
+deploy/release.env
