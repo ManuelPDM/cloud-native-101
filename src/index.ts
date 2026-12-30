@@ -1,5 +1,5 @@
 import express from 'express';
-import settings from './config.json';
+import { config } from './config';
 import { logger } from './logger';
 import { notes } from './notes';
 import { setupSchema } from './schema';
@@ -11,7 +11,7 @@ const app = express();
 app.use((req, res, next) => {
   const start = Date.now();
   res.on('finish', () => {
-    if (settings.logLevel === 'debug' || settings.logLevel === 'info') {
+    if (config.logLevel === 'debug' || config.logLevel === 'info') {
       logger.info('request', {
         method: req.method,
         path: req.originalUrl,
@@ -31,5 +31,5 @@ app.use('/notes', notes);
 app.use('/uploads', uploads);
 
 setupSchema().then(() => {
-  app.listen(settings.port, () => console.log(`API listening on port ${settings.port}`));
+  app.listen(config.port, () => console.log(`API listening on port ${config.port}`));
 });

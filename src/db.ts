@@ -1,4 +1,4 @@
 import { Pool } from 'pg';
-export const pool = new Pool({
-  connectionString: 'postgres://app:supersecret@db:5432/app',
-});
+import { config } from './config';
+
+export const pool = new Pool(config.database);

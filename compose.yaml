@@ -3,6 +3,15 @@ services:
     build: .
     ports:
       - "3000:3000"
+    environment:
+      PORT: 3000
+      LOG_LEVEL: info
+      DATABASE_HOST: db
+      DATABASE_NAME: app
+      DATABASE_USER: app
+      DATABASE_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
     depends_on:
       db:
         condition: service_healthy
@@ -11,8 +20,10 @@ services:
     image: postgres:17
     environment:
       POSTGRES_USER: app
-      POSTGRES_PASSWORD: supersecret
       POSTGRES_DB: app
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:
@@ -20,6 +31,10 @@ services:
       interval: 2s
       timeout: 5s
       retries: 15
+
+secrets:
+  db_password:
+    file: ./secrets/db_password.txt
 
 volumes:
   db-data:
